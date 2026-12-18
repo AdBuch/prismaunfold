@@ -151,3 +151,17 @@ test('clearCache forces the next read to hit the server again', async () => {
   await svc.listEditions();
   assert.equal(calls.filter((c) => c.endsWith('editions.json')).length, 2); // cache bypassed
 });
+
+test('getLatestDate reads fresh (no cache) and returns the newest of daily and feed editions', async () => {
+  const { svc, calls } = service({
+    'editions.json': { body: [edition('2026-11-12', ['a'])] },
+    'daily/index.json': { text: JSON.stringify([{ date: '2026-11-13', mainHeadline: null, articleCount: 3, magazineCount: 0, completeness: 'full', contributors: [] }]) },
+  });
+  assert.equal(await svc.getLatestDate(), '2026-11-13');
+  assert.equal(await svc.getLatestDate(), '2026-11-13');
+  // never served from cache: each call hit the server
+  assert.ok(calls.filter((c) => c.endsWith('daily/index.json')).length >= 2);
+  // and the regular cache was not populated by the freshness check
+  await svc.listDaily();
+  assert.ok(calls.filter((c) => c.endsWith('daily/index.json')).length >= 3);
+});

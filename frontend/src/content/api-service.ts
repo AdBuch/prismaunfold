@@ -177,4 +177,22 @@ export class ApiContentService implements ContentService {
   clearCache(): void {
     this.cache.clear();
   }
+
+  /** Like `get`, but never reads or writes the cache: for freshness checks. */
+  private getFresh(path: string): Promise<unknown> {
+    return this.load(path);
+  }
+
+  async getLatestDate(): Promise<string | undefined> {
+    const dates: string[] = [];
+    try {
+      const daily = await this.getFresh('daily/index.json');
+      if (daily !== undefined) dates.push(...parseDailyIndex(daily).map((d) => d.date));
+    } catch { /* fall back to the feed editions below */ }
+    try {
+      const feed = await this.getFresh('editions.json');
+      if (Array.isArray(feed)) dates.push(...feed.filter(isEdition).map((e) => e.date));
+    } catch { /* a freshness check may fail silently */ }
+    return dates.sort().pop();
+  }
 }

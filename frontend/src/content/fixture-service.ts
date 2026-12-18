@@ -68,4 +68,5 @@ export class FixtureContentService implements ContentService {
     return wait(edition && found ? { ...found, edition } : undefined);
   }
   clearCache(): void { /* demo fixtures are static */ }
+  getLatestDate(): Promise<string | undefined> { return wait(this.sortedEditions[0]?.date ?? dailyEditions[0]?.date); }
 }
