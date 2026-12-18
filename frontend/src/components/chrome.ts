@@ -12,7 +12,7 @@ export function siteHeader(active: NavKey, latestDate?: string): Raw {
   return html`${runtime.demo ? demoBanner() : ''}
   <header class="masthead">
     <div class="masthead__rule"></div>
-    <p class="masthead__dateline">${latestDate ? html`<span>${formatLong(latestDate)}</span>` : ''}<span>Independent journalism · many perspectives</span></p>
+    <p class="masthead__dateline">${latestDate ? html`<span>${formatLong(latestDate)}</span>` : ''}<span>Independent journalism · many perspectives</span><button type="button" class="masthead__reboot" data-reboot title="Reload and open the latest edition"><span aria-hidden="true">↻</span> Latest edition</button></p>
     <a class="masthead__name" href="/" data-link aria-label="PrismUnfold, today's edition">
       <span class="masthead__prism" aria-hidden="true"></span>PrismUnfold
     </a>

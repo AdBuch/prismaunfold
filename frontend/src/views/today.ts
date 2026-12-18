@@ -32,14 +32,22 @@ function editionNav(date: string, dates: string[]): Raw {
   const i = asc.indexOf(date);
   const prev = i > 0 ? asc[i - 1] : undefined;
   const next = i >= 0 && i < asc.length - 1 ? asc[i + 1] : undefined;
+  const chips = dates.slice(0, 3); // newest first: latest, yesterday, the day before
+  const min = asc[0] ?? '';
+  const max = asc[asc.length - 1] ?? '';
   return html`<nav class="edition-nav" aria-label="Edition navigation">
     ${prev ? html`<a class="edition-nav__step" href="${paths.edition(prev)}" data-link rel="prev"><span aria-hidden="true">←</span> Previous edition<small>${formatMedium(prev)}</small></a>`
       : html`<span class="edition-nav__step edition-nav__step--end">Earliest edition</span>`}
-    <div class="edition-nav__select">
-      <label for="edition-select">Choose an edition</label>
-      <select id="edition-select" data-edition-select>
-        ${dates.map((d) => html`<option value="${d}" ${d === date ? raw('selected') : ''}>${formatLong(d)}</option>`)}
-      </select>
+    <div class="edition-nav__center">
+      <div class="edition-nav__chips" role="group" aria-label="Recent editions">
+        ${chips.map((d, n) => html`<a class="edition-nav__chip" href="${paths.edition(d)}" data-link ${d === date ? html`aria-current="page"` : ''}>${n === 0 ? 'Latest' : n === 1 ? 'Yesterday' : '2 days ago'} <small>${formatMedium(d)}</small></a>`)}
+      </div>
+      <form class="edition-nav__form" data-edition-form novalidate>
+        <label class="sr-only" for="edition-date">Open an archived edition by date</label>
+        <input id="edition-date" name="date" type="date" min="${min}" max="${max}" value="${date}" required>
+        <button class="btn btn--ghost" type="submit">Open</button>
+        <p class="form-error" data-edition-error role="alert" hidden></p>
+      </form>
     </div>
     ${next ? html`<a class="edition-nav__step edition-nav__step--next" href="${paths.edition(next)}" data-link rel="next">Next edition <span aria-hidden="true">→</span><small>${formatMedium(next)}</small></a>`
       : html`<span class="edition-nav__step edition-nav__step--end edition-nav__step--next">Latest edition</span>`}
@@ -330,6 +338,18 @@ export async function todayView(svc: ContentService, param: string | undefined, 
         p.onboarding = 'skipped';
         saveProfile(p);
         root.querySelector('[data-onboard]')?.remove();
+      });
+      const form = root.querySelector<HTMLFormElement>('[data-edition-form]');
+      form?.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const value = (form.elements.namedItem('date') as HTMLInputElement | null)?.value ?? '';
+        const error = root.querySelector<HTMLElement>('[data-edition-error]');
+        if (dates.includes(value)) {
+          document.dispatchEvent(new CustomEvent('navigate', { detail: paths.edition(value) }));
+        } else if (error) {
+          error.hidden = false;
+          error.textContent = `No edition for ${value}. Published editions range from ${formatMedium(dates[dates.length - 1] ?? '')} to ${formatMedium(dates[0] ?? '')}.`;
+        }
       });
     },
   };

@@ -1,7 +1,7 @@
 import { siteFooter, siteHeader } from './components/chrome.ts';
 import { ContentError, type ContentService } from './content/content-service.ts';
 import { applyMeta } from './lib/meta.ts';
-import { matchRoute } from './lib/router.ts';
+import { matchRoute, paths } from './lib/router.ts';
 import { html } from './lib/util.ts';
 import { runtime } from './runtime.ts';
 import { aboutView, errorView, notFoundView } from './views/about.ts';
@@ -105,6 +105,19 @@ export function boot(content: ContentService, options: { demo: boolean }): void 
     void render();
   }
 
+  /** The reboot button: drop cached responses and open the newest edition. */
+  async function loadLatest(): Promise<void> {
+    toast('Loading the latest edition…');
+    content.clearCache?.();
+    try {
+      const [daily, feed] = await Promise.all([content.listDaily(), content.listEditions()]);
+      const latest = [daily[0]?.date, feed[0]?.date].filter((d): d is string => !!d).sort().pop();
+      navigate(latest ? paths.edition(latest) : '/');
+    } catch (err) {
+      toast(err instanceof ContentError ? err.message : 'The latest edition could not be loaded.');
+    }
+  }
+
   function toast(message: string): void {
     let el = document.getElementById('toast');
     if (!el) {
@@ -136,6 +149,8 @@ export function boot(content: ContentService, options: { demo: boolean }): void 
     const target = ev.target as HTMLElement | null;
     if (!target) return;
     if (target.closest('[data-retry]')) { void render(); return; }
+    const reboot = target.closest('[data-reboot]');
+    if (reboot) { ev.preventDefault(); void loadLatest(); return; }
     if (target.closest('a.skip')) { ev.preventDefault(); document.getElementById('main')?.focus(); return; }
     const shareBtn = target.closest<HTMLElement>('[data-share]');
     if (shareBtn) { void share(shareBtn.dataset['title'] ?? document.title); return; }
@@ -155,11 +170,6 @@ export function boot(content: ContentService, options: { demo: boolean }): void 
     if (url.origin !== location.origin) return;
     ev.preventDefault();
     navigate(url.pathname + url.search);
-  });
-
-  document.addEventListener('change', (ev) => {
-    const t = ev.target as HTMLElement;
-    if (t instanceof HTMLSelectElement && t.hasAttribute('data-edition-select')) navigate(`/edition/${t.value}${location.search}`);
   });
 
   document.addEventListener('navigate', ((ev: CustomEvent<string>) => navigate(ev.detail)) as EventListener);

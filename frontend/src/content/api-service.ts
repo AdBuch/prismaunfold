@@ -173,4 +173,8 @@ export class ApiContentService implements ContentService {
     const found = edition ? findArticle(edition, articleId) : undefined;
     return edition && found ? { ...found, edition } : undefined;
   }
+
+  clearCache(): void {
+    this.cache.clear();
+  }
 }

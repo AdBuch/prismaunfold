@@ -90,8 +90,16 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: .9em; background:
 .edition-nav__step small { color: var(--muted); font-size: .75rem; }
 .edition-nav__step--next { text-align: right; align-items: flex-end; }
 .edition-nav__step--end { color: var(--muted); font-style: italic; }
-.edition-nav__select { display: flex; flex-direction: column; gap: .2rem; align-items: center; }
-.edition-nav__select label { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.edition-nav__center { display: flex; flex-direction: column; gap: .45rem; align-items: center; }
+.edition-nav__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.edition-nav__chip { display: inline-flex; align-items: baseline; gap: .35rem; padding: .45rem .7rem; border: 1px solid var(--rule); border-radius: 999px; text-decoration: none; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
+.edition-nav__chip small { color: var(--muted); font-size: .72rem; text-transform: none; letter-spacing: 0; }
+.edition-nav__chip:hover, .edition-nav__chip[aria-current="page"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.edition-nav__chip[aria-current="page"] small { color: inherit; opacity: .75; }
+.edition-nav__form { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; justify-content: center; }
+.edition-nav__form input[type="date"] { padding: .35rem .5rem; min-height: 38px; font-size: .85rem; }
+.edition-nav__form .btn { min-height: 38px; padding: .45rem .7rem; }
+.edition-nav__form .form-error { flex-basis: 100%; text-align: center; margin: 0; }
 select, input[type="date"] { font: 1rem var(--sans); padding: .6rem .7rem; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); min-height: 44px; max-width: 100%; }
 .editors-note { max-width: 50rem; margin: 1.2rem auto 1.8rem; text-align: center; font: italic 1.05rem/1.5 var(--serif-display); color: var(--ink-2); }
 .editors-note__label { display: block; font: 600 .68rem/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: .35rem; font-style: normal; }
@@ -332,7 +340,7 @@ a:hover .figure__frame .art { transform: scale(1.03); }
 @media (max-width: 40rem) {
   body { font-size: 1.02rem; }
   .edition-nav { grid-template-columns: 1fr 1fr; }
-  .edition-nav__select { grid-column: 1 / -1; grid-row: 1; align-items: stretch; }
+  .edition-nav__center { grid-column: 1 / -1; grid-row: 1; }
   .masthead__nav { gap: .25rem 1.1rem; font-size: .72rem; }
   .mag-body { font-size: 1.15rem; }
   .story__body { font-size: 1.12rem; }
@@ -342,7 +350,7 @@ a:hover .figure__frame .art { transform: scale(1.03); }
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
 @media print {
-  .demo-banner, .masthead__nav, .btn, .footer, .edition-nav { display: none !important; }
+  .demo-banner, .masthead__nav, .masthead__reboot, .btn, .footer, .edition-nav { display: none !important; }
   body { background: #fff; }
 }
 
@@ -393,8 +401,12 @@ a:hover .figure__frame .art { transform: scale(1.03); }
 .states dd { margin: 0; }
 
 /* ── 0.3: one newspaper ── */
-.masthead__dateline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; font: .72rem/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: -.3rem 0 .6rem; }
+.masthead__dateline { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .25rem 1rem; font: .72rem/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: -.3rem 0 .6rem; }
 .masthead__dateline span:only-child { margin-inline: auto; }
+.masthead__reboot { display: inline-flex; align-items: center; gap: .35rem; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--muted); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: .4rem .75rem; cursor: pointer; }
+.masthead__reboot:hover { color: var(--ink); border-color: var(--ink); }
+.masthead__reboot:active { transform: rotate(0); }
+.masthead__reboot span { font-size: .95rem; }
 .lead--text .lead__title { font-size: clamp(2.3rem, 6vw, 4.2rem); }
 .lead--text { border-left: 3px solid var(--ink); padding-left: 1.4rem; }
 .lead__why { font: 1rem/1.5 var(--serif-text); color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: .7rem; }

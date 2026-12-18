@@ -141,3 +141,13 @@ test('preferences never hide the lead and keep the rest reachable', () => {
   assert.equal(all.mine.length, 3);
   assert.equal(all.outside.length, 0);
 });
+
+test('clearCache forces the next read to hit the server again', async () => {
+  const { svc, calls } = service({ 'editions.json': { body: [edition('2026-11-12', ['a'])] } });
+  await svc.listEditions();
+  await svc.listEditions();
+  assert.equal(calls.filter((c) => c.endsWith('editions.json')).length, 1); // second read served from cache
+  svc.clearCache();
+  await svc.listEditions();
+  assert.equal(calls.filter((c) => c.endsWith('editions.json')).length, 2); // cache bypassed
+});
