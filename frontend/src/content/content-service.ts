@@ -51,6 +51,12 @@ export interface ContentService {
   getDaily(date: string): Promise<DailyEdition | undefined>;
   /** A canonical article (or a matched coverage contribution) by its id, with its edition. */
   getArticle(articleId: string): Promise<{ article: DailyArticle; edition: DailyEdition; parent?: DailyArticle } | undefined>;
+
+  /** Drops cached responses so the next reads hit the server again (pull-to-refresh). */
+  clearCache?(): void;
+
+  /** Newest published edition date, always read fresh (used to notice a newly published edition). */
+  getLatestDate?(): Promise<string | undefined>;
 }
 
 /** Shared lookup used by both services: the article id carries its edition date. */

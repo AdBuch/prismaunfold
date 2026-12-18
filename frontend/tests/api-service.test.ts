@@ -141,3 +141,41 @@ test('preferences never hide the lead and keep the rest reachable', () => {
   assert.equal(all.mine.length, 3);
   assert.equal(all.outside.length, 0);
 });
+
+test('clearCache forces the next read to hit the server again', async () => {
+  const { svc, calls } = service({ 'editions.json': { body: [edition('2026-11-12', ['a'])] } });
+  await svc.listEditions();
+  await svc.listEditions();
+  assert.equal(calls.filter((c) => c.endsWith('editions.json')).length, 1); // second read served from cache
+  svc.clearCache();
+  await svc.listEditions();
+  assert.equal(calls.filter((c) => c.endsWith('editions.json')).length, 2); // cache bypassed
+});
+
+test('getLatestDate reads fresh (no cache) and returns the newest of daily and feed editions', async () => {
+  const { svc, calls } = service({
+    'editions.json': { body: [edition('2026-11-12', ['a'])] },
+    'daily/index.json': { text: JSON.stringify([{ date: '2026-11-13', mainHeadline: null, articleCount: 3, magazineCount: 0, completeness: 'full', contributors: [] }]) },
+  });
+  assert.equal(await svc.getLatestDate(), '2026-11-13');
+  assert.equal(await svc.getLatestDate(), '2026-11-13');
+  // never served from cache: each call hit the server
+  assert.ok(calls.filter((c) => c.endsWith('daily/index.json')).length >= 2);
+  // and the regular cache was not populated by the freshness check
+  await svc.listDaily();
+  assert.ok(calls.filter((c) => c.endsWith('daily/index.json')).length >= 3);
+});
+
+test('freshness reads bypass the HTTP cache; after clearCache reads revalidate', async () => {
+  const modes: (string | undefined)[] = [];
+  const fetchFn = async (input: string, init?: { cache?: string }): Promise<Response> => {
+    modes.push(init?.cache);
+    return new Response(JSON.stringify([{ date: '2026-11-13', mainHeadline: null, articleCount: 1, magazineCount: 0, completeness: 'full', contributors: [] }]), { status: 200 });
+  };
+  const svc = new ApiContentService('/api/v1', fetchFn);
+  await svc.getLatestDate();
+  assert.deepEqual(modes, ['no-store', 'no-store']); // daily index + editions, never the HTTP cache
+  svc.clearCache();
+  await svc.listDaily();
+  assert.equal(modes.at(-1), 'reload'); // manual refresh revalidates with the server
+});

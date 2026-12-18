@@ -45,7 +45,8 @@ await test('edition navigation and the archive keep historical editions', async 
   await p.waitForURL('**/edition/2026-11-08');
   assert.equal(await heading(p, /8 November/), 'Sunday, 8 November 2026');
   assert.ok(await p.getByText('Partial edition', { exact: true }).isVisible());
-  await p.selectOption('#edition-select', '2026-11-07');
+  await p.fill('#edition-date', '2026-11-07');
+  await p.getByRole('button', { name: 'Open', exact: true }).click();
   await p.waitForURL('**/edition/2026-11-07');
   await heading(p, /7 November/);
   assert.match(await p.locator('.lead__title').innerText(), /./); // feed-only date still renders
