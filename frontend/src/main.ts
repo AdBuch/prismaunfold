@@ -151,9 +151,31 @@ export function boot(content: ContentService, options: { demo: boolean }): void 
       const latest = await content.getLatestDate();
       if (latest && latest !== knownLatest && knownLatest !== undefined) showFreshBanner(latest);
       if (latest) knownLatest = latest;
-    } catch { /* freshness polling never interrupts reading */ }
+    } catch { /* freshness checks never interrupt reading */ }
   }
-  window.setInterval(() => { void pollFreshness(); }, 120_000);
+
+  // Calm freshness, no continuous polling: check on load, when the tab becomes
+  // visible again, on pull-to-refresh, and once shortly after the expected
+  // edition time. The delivery time becomes per-reader configurable later.
+  const EDITION_TIME = '07:00'; // Europe/Zurich
+  const EDITION_TZ = 'Europe/Zurich';
+  function nextEditionCheck(now = new Date()): number {
+    const [h, m] = EDITION_TIME.split(':').map(Number);
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: EDITION_TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(now);
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+    const nowZoned = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
+    const today = Date.UTC(get('year'), get('month') - 1, get('day'), h, m);
+    const diff = today - nowZoned;
+    return now.getTime() + diff + (diff > 5 * 60_000 ? 0 : 24 * 3_600_000);
+  }
+  function scheduleEditionCheck(): void {
+    window.setTimeout(() => { void pollFreshness(); scheduleEditionCheck(); }, Math.max(0, nextEditionCheck() - Date.now()));
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void pollFreshness(); });
+  scheduleEditionCheck();
+  void pollFreshness();
 
   function toast(message: string): void {
     let el = document.getElementById('toast');
