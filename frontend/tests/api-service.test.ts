@@ -165,3 +165,17 @@ test('getLatestDate reads fresh (no cache) and returns the newest of daily and f
   await svc.listDaily();
   assert.ok(calls.filter((c) => c.endsWith('daily/index.json')).length >= 3);
 });
+
+test('freshness reads bypass the HTTP cache; after clearCache reads revalidate', async () => {
+  const modes: (string | undefined)[] = [];
+  const fetchFn = async (input: string, init?: { cache?: string }): Promise<Response> => {
+    modes.push(init?.cache);
+    return new Response(JSON.stringify([{ date: '2026-11-13', mainHeadline: null, articleCount: 1, magazineCount: 0, completeness: 'full', contributors: [] }]), { status: 200 });
+  };
+  const svc = new ApiContentService('/api/v1', fetchFn);
+  await svc.getLatestDate();
+  assert.deepEqual(modes, ['no-store', 'no-store']); // daily index + editions, never the HTTP cache
+  svc.clearCache();
+  await svc.listDaily();
+  assert.equal(modes.at(-1), 'reload'); // manual refresh revalidates with the server
+});

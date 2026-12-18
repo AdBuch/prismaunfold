@@ -166,9 +166,10 @@ export function boot(content: ContentService, options: { demo: boolean }): void 
     }).formatToParts(now);
     const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
     const nowZoned = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
-    const today = Date.UTC(get('year'), get('month') - 1, get('day'), h, m);
-    const diff = today - nowZoned;
-    return now.getTime() + diff + (diff > 5 * 60_000 ? 0 : 24 * 3_600_000);
+    // Check shortly after the edition time; only roll over to tomorrow once that passed.
+    const targetToday = Date.UTC(get('year'), get('month') - 1, get('day'), h, m) + 5 * 60_000;
+    const diff = targetToday - nowZoned;
+    return now.getTime() + diff + (diff > 0 ? 0 : 24 * 3_600_000);
   }
   function scheduleEditionCheck(): void {
     window.setTimeout(() => { void pollFreshness(); scheduleEditionCheck(); }, Math.max(0, nextEditionCheck() - Date.now()));
@@ -209,7 +210,7 @@ export function boot(content: ContentService, options: { demo: boolean }): void 
     if (!target) return;
     if (target.closest('[data-retry]')) { void render(); return; }
     if (target.closest('[data-fresh-banner]')) {
-      const date = target.closest<HTMLElement>('[data-fresh-banner]')?.dataset['edition'];
+      const date = document.getElementById('fresh-banner')?.dataset['edition'];
       hideFreshBanner();
       if (date) { content.clearCache?.(); navigate(paths.edition(date)); }
       return;

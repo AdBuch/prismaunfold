@@ -3,7 +3,7 @@ import { articleDate, type DailyEdition, type DailyIndexEntry } from '../models-
 import { ContentError, findArticle, type AdjacentEditions, type ContentService, type SiteInfo } from './content-service.ts';
 import { parseDaily, parseDailyIndex } from './daily.ts';
 
-type FetchFn = (input: string, init?: { signal?: AbortSignal }) => Promise<Response>;
+type FetchFn = (input: string, init?: { signal?: AbortSignal; cache?: RequestCache }) => Promise<Response>;
 
 const SLUG = /^[\w-]{1,120}$/;
 const TTL_MS = 60_000;
@@ -53,12 +53,16 @@ export class ApiContentService implements ContentService {
     return value;
   }
 
-  private async load(path: string): Promise<unknown> {
+  /** After a manual refresh, every read revalidates with the server (HTTP cache bypassed). */
+  private bypassHttpCache = false;
+
+  private async load(path: string, cacheMode?: RequestCache): Promise<unknown> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     let response: Response;
     try {
-      response = await this.fetchFn(`${this.base}/${path}`, { signal: controller.signal });
+      const mode = cacheMode ?? (this.bypassHttpCache ? 'reload' : undefined);
+      response = await this.fetchFn(`${this.base}/${path}`, { signal: controller.signal, ...(mode ? { cache: mode } : {}) });
     } catch {
       throw new ContentError('network', 'The edition could not be loaded. Check your connection and try again.');
     } finally {
@@ -176,11 +180,12 @@ export class ApiContentService implements ContentService {
 
   clearCache(): void {
     this.cache.clear();
+    this.bypassHttpCache = true;
   }
 
-  /** Like `get`, but never reads or writes the cache: for freshness checks. */
+  /** Like `get`, but never reads or writes any cache (memory or HTTP): for freshness checks. */
   private getFresh(path: string): Promise<unknown> {
-    return this.load(path);
+    return this.load(path, 'no-store');
   }
 
   async getLatestDate(): Promise<string | undefined> {
